@@ -90,7 +90,7 @@ git clone --depth=1 https://github.com/jerrykuku/luci-theme-argon feeds/luci/the
 git clone --depth=1 https://github.com/jerrykuku/luci-app-argon-config feeds/luci/applications/luci-app-argon-config
 git clone --depth=1 https://github.com/eamonxg/luci-theme-aurora feeds/luci/themes/luci-theme-aurora
 git clone --depth=1 https://github.com/eamonxg/luci-app-aurora-config feeds/luci/applications/luci-app-aurora-config
-# git clone --depth=1 https://github.com/ysme1/openwrt-rathole package/openwrt-rathole
+git clone --depth=1 https://github.com/ysme1/openwrt-rathole package/openwrt-rathole
 git clone --depth=1 https://github.com/laipeng668/luci-app-openlist2 package/openlist2
 git clone --depth=1 https://github.com/gdy666/luci-app-lucky package/luci-app-lucky
 git clone --depth=1 https://github.com/tty228/luci-app-wechatpush package/luci-app-wechatpush
@@ -117,3 +117,7 @@ echo "baidu.com"  > package/luci-app-passwall/luci-app-passwall/root/usr/share/p
 
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a
+
+# 修复 immortalwrt/packages 中 lang/rust 仍从 CI 下载 LLVM 导致的 404
+sed -i 's/--set=llvm.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/' feeds/packages/lang/rust/Makefile
+grep -n "download-ci-llvm" feeds/packages/lang/rust/Makefile
