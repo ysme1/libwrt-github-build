@@ -2,6 +2,12 @@ name: IPQ60XX-LibWrt
 
 on:
   workflow_dispatch:
+    inputs:
+      clear_cache:
+        description: 清除缓存并重新编译
+        required: false
+        type: boolean
+        default: false
   workflow_call:
   # schedule:
   #   - cron: "0 18 * * *"
@@ -24,5 +30,6 @@ jobs:
       kernel_file: kernel-6.12
       artifact_prefix: IPQ60XX
       manifest_file: libwrt-qualcommax-ipq60xx.manifest
+      clear_cache: ${{ inputs.clear_cache == true }}
       release_summary: >-
         这是开启全功能NSS的6.18内核固件，默认主题为Aurora；该固件在ImmortalWrt的基础上，添加了额外的软件包cpufreq、ddns、upnp、wol、samba4、vlmcsd、autoreboot、uhttpd、frps、frpc、diskman、hd-idle、acme、wireguard、watchcat、3cat、passwall，并添加了若干工具，具体详见IPQ60XX.config和General.config。
