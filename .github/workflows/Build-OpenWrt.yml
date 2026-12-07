@@ -68,10 +68,10 @@ jobs:
           cat <<EOF >> "$GITHUB_ENV"
           OPENWRT_PATH=$PWD
           VERSION_KERNEL=${kernel:-unknown}
-          TOOLCHAIN_PREFIX=${prefix}-tc
-          TOOLCHAIN_KEY=${prefix}-tc-${tc_hash}
-          CCACHE_PREFIX=${prefix}-cc
-          CCACHE_KEY=${prefix}-cc-${GITHUB_RUN_ID}
+          TC_CACHE_PREFIX=${prefix}-tc
+          TC_CACHE_KEY=${prefix}-tc-${tc_hash}
+          CC_CACHE_PREFIX=${prefix}-cc
+          CC_CACHE_KEY=${prefix}-cc-${GITHUB_RUN_ID}
           VERSION_INFO=$(git show -s --date=short --format="作者: %an<br/>时间: %cd<br/>内容: %s<br/>hash: %H")
           EOF
 
@@ -79,14 +79,14 @@ jobs:
         if: ${{ inputs.clear_cache }}
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          for p in "$TOOLCHAIN_PREFIX" "$CCACHE_PREFIX"; do
+          for p in "$TC_CACHE_PREFIX" "$CC_CACHE_PREFIX"; do
             gh cache list --key "${p}-" --json key --jq '.[].key' | while read -r k; do [ -n "$k" ] && gh cache delete "$k" || true; done
           done
 
       - name: Cache Toolchain(缓存工具链)
         uses: actions/cache@v4
         with:
-          key: ${{ env.TOOLCHAIN_KEY }}
+          key: ${{ env.TC_CACHE_KEY }}
           path: |
             ${{ env.OPENWRT_PATH }}/staging_dir/host
             ${{ env.OPENWRT_PATH }}/staging_dir/hostpkg
@@ -95,8 +95,8 @@ jobs:
       - name: Cache CCache(缓存ccache)
         uses: actions/cache@v4
         with:
-          key: ${{ env.CCACHE_KEY }}
-          restore-keys: ${{ env.CCACHE_PREFIX }}-
+          key: ${{ env.CC_CACHE_KEY }}
+          restore-keys: ${{ env.CC_CACHE_PREFIX }}-
           path: ${{ env.OPENWRT_PATH }}/.ccache
 
       - name: Update Feeds & Custom(更新feeds与自定义配置)
@@ -118,7 +118,7 @@ jobs:
       - name: Compile Firmware(开始编译固件)
         run: |
           cd "$OPENWRT_PATH" && echo "$(nproc) thread compile"
-          make -j"$(nproc)" || make -j1 || { make -j1 V=s || { grep -A 35 "checking whether the C compiler works" build_dir/host/*/config.log 2>/dev/null || true; exit 1; }; }
+          make -j"$(nproc)" || make -j1 || make -j1 V=s
           CCACHE_DIR="$OPENWRT_PATH/.ccache" "$OPENWRT_PATH/staging_dir/host/bin/ccache" -M 3G -s || true
 
       - name: Check Space Usage(检查空间使用情况)
@@ -168,7 +168,7 @@ jobs:
       - name: Cleanup(清理旧缓存与工作流)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          for pair in "${TOOLCHAIN_PREFIX}:${TOOLCHAIN_KEY}" "${CCACHE_PREFIX}:${CCACHE_KEY}"; do
+          for pair in "${TC_CACHE_PREFIX}:${TC_CACHE_KEY}" "${CC_CACHE_PREFIX}:${CC_CACHE_KEY}"; do
             p="${pair%%:*}"; cur="${pair#*:}"
             gh cache list --key "${p}-" --json key --jq ".[] | select(.key != \"$cur\") | .key" | while read -r k; do [ -n "$k" ] && gh cache delete "$k" || true; done
           done
